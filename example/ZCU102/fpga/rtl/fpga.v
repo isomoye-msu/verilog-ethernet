@@ -83,7 +83,19 @@ module fpga (
     output wire       sfp0_tx_disable_b,
     output wire       sfp1_tx_disable_b,
     output wire       sfp2_tx_disable_b,
-    output wire       sfp3_tx_disable_b
+    output wire       sfp3_tx_disable_b,
+
+    /*
+     * Ethernet: HTG-FMC-SFF-8369 DP83867 RGMII (FMC0 / J5 HPC0)
+     */
+    output wire       eth_tx_clk,
+    output wire [3:0] eth_txd,
+    output wire       eth_tx_ctrl,
+    input  wire       eth_rx_clk,
+    input  wire [3:0] eth_rxd,
+    input  wire       eth_rx_ctrl,
+    output wire       eth_mdc,
+    inout  wire       eth_mdio
 );
 
 // Clock and reset
@@ -95,6 +107,10 @@ wire clk_125mhz_bufg;
 wire clk_125mhz_mmcm_out;
 wire clk_125mhz_int;
 wire rst_125mhz_int;
+
+// Internal 125 MHz clock, 90 degree phase shifted (RGMII TX)
+wire clk_125mhz_90_mmcm_out;
+wire clk_125mhz_90_int;
 
 // Internal 156.25 MHz clock
 wire clk_156mhz_int;
@@ -131,9 +147,9 @@ MMCME4_BASE #(
     .CLKOUT0_DIVIDE_F(8),
     .CLKOUT0_DUTY_CYCLE(0.5),
     .CLKOUT0_PHASE(0),
-    .CLKOUT1_DIVIDE(1),
+    .CLKOUT1_DIVIDE(8),
     .CLKOUT1_DUTY_CYCLE(0.5),
-    .CLKOUT1_PHASE(0),
+    .CLKOUT1_PHASE(90),
     .CLKOUT2_DIVIDE(1),
     .CLKOUT2_DUTY_CYCLE(0.5),
     .CLKOUT2_PHASE(0),
@@ -164,7 +180,7 @@ clk_mmcm_inst (
     .PWRDWN(1'b0),
     .CLKOUT0(clk_125mhz_mmcm_out),
     .CLKOUT0B(),
-    .CLKOUT1(),
+    .CLKOUT1(clk_125mhz_90_mmcm_out),
     .CLKOUT1B(),
     .CLKOUT2(),
     .CLKOUT2B(),
@@ -182,6 +198,12 @@ BUFG
 clk_125mhz_bufg_inst (
     .I(clk_125mhz_mmcm_out),
     .O(clk_125mhz_int)
+);
+
+BUFG
+clk_125mhz_90_bufg_inst (
+    .I(clk_125mhz_90_mmcm_out),
+    .O(clk_125mhz_90_int)
 );
 
 sync_reset #(
@@ -391,7 +413,9 @@ sfp_phy_inst (
     .phy_4_cfg_rx_prbs31_enable(1'b0)
 );
 
-fpga_core
+fpga_core #(
+    .TARGET("XILINX")
+)
 core_inst (
     /*
      * Clock: 156.25 MHz
@@ -399,6 +423,13 @@ core_inst (
      */
     .clk(clk_156mhz_int),
     .rst(rst_156mhz_int),
+    /*
+     * Clock: 125 MHz
+     * Synchronous reset
+     */
+    .clk_125mhz(clk_125mhz_int),
+    .clk_125mhz_90(clk_125mhz_90_int),
+    .rst_125mhz(rst_125mhz_int),
     /*
      * GPIO
      */
@@ -450,7 +481,18 @@ core_inst (
     .sfp3_rx_clk(sfp3_rx_clk_int),
     .sfp3_rx_rst(sfp3_rx_rst_int),
     .sfp3_rxd(sfp3_rxd_int),
-    .sfp3_rxc(sfp3_rxc_int)
+    .sfp3_rxc(sfp3_rxc_int),
+    /*
+     * Ethernet: HTG-FMC-SFF-8369 DP83867 RGMII (FMC0 / J5 HPC0)
+     */
+    .eth_tx_clk(eth_tx_clk),
+    .eth_txd(eth_txd),
+    .eth_tx_ctrl(eth_tx_ctrl),
+    .eth_rx_clk(eth_rx_clk),
+    .eth_rxd(eth_rxd),
+    .eth_rx_ctrl(eth_rx_ctrl),
+    .eth_mdc(eth_mdc),
+    .eth_mdio(eth_mdio)
 );
 
 endmodule

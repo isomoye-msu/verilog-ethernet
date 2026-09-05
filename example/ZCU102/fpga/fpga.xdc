@@ -109,6 +109,31 @@ create_clock -period 6.400 -name sfp_mgt_refclk_0 [get_ports sfp_mgt_refclk_0_p]
 set_false_path -to [get_ports {sfp0_tx_disable_b sfp1_tx_disable_b sfp2_tx_disable_b sfp3_tx_disable_b}]
 set_output_delay 0 [get_ports {sfp0_tx_disable_b sfp1_tx_disable_b sfp2_tx_disable_b sfp3_tx_disable_b}]
 
+# HTG-FMC-SFF-8369 (DP83867 RGMII Ethernet) on FMC0 / J5 (HPC0)
+# VADJ_FMC = 1.8V, Bank 66
+set_property -dict {LOC AC2 IOSTANDARD LVCMOS18} [get_ports eth_tx_clk]    ;# FMC J5.C10 LA06_P  MIO64_ETH_TX_CLK
+set_property -dict {LOC AC1 IOSTANDARD LVCMOS18} [get_ports eth_txd[0]]   ;# FMC J5.C11 LA06_N  MIO65_ETH_TX_D0
+set_property -dict {LOC U5  IOSTANDARD LVCMOS18} [get_ports eth_txd[1]]   ;# FMC J5.H13 LA07_P  MIO66_ETH_TX_D1
+set_property -dict {LOC U4  IOSTANDARD LVCMOS18} [get_ports eth_txd[2]]   ;# FMC J5.H14 LA07_N  MIO67_ETH_TX_D2
+set_property -dict {LOC V4  IOSTANDARD LVCMOS18} [get_ports eth_txd[3]]   ;# FMC J5.G12 LA08_P  MIO68_ETH_TX_D3
+set_property -dict {LOC V3  IOSTANDARD LVCMOS18} [get_ports eth_tx_ctrl]  ;# FMC J5.G13 LA08_N  MIO69_ETH_TX_CTRL
+set_property -dict {LOC W2  IOSTANDARD LVCMOS18} [get_ports eth_rx_clk]   ;# FMC J5.D13 LA09_P  MIO70_ETH_RX_CLK
+set_property -dict {LOC W1  IOSTANDARD LVCMOS18} [get_ports eth_rxd[0]]   ;# FMC J5.D14 LA09_N  MIO71_ETH_RX_D0
+set_property -dict {LOC W5  IOSTANDARD LVCMOS18} [get_ports eth_rxd[1]]   ;# FMC J5.C13 LA10_P  MIO72_ETH_RX_D1
+set_property -dict {LOC W4  IOSTANDARD LVCMOS18} [get_ports eth_rxd[2]]   ;# FMC J5.C14 LA10_N  MIO73_ETH_RX_D2
+set_property -dict {LOC AB6 IOSTANDARD LVCMOS18} [get_ports eth_rxd[3]]   ;# FMC J5.H15 LA11_P  MIO74_ETH_RX_D3
+set_property -dict {LOC AB5 IOSTANDARD LVCMOS18} [get_ports eth_rx_ctrl]  ;# FMC J5.H16 LA11_N  MIO75_ETH_RX_CTRL
+set_property -dict {LOC W7  IOSTANDARD LVCMOS18} [get_ports eth_mdc]      ;# FMC J5.G15 LA12_P  MIO76_ETH_MDC
+set_property -dict {LOC W6  IOSTANDARD LVCMOS18} [get_ports eth_mdio]     ;# FMC J5.G16 LA12_N  MIO77_ETH_MDIO
+
+# 125 MHz RGMII RX clock from DP83867
+create_clock -period 8.000 -name eth_rx_clk [get_ports eth_rx_clk]
+
+set_input_delay 0 [get_ports {eth_rx_clk eth_rxd[*] eth_rx_ctrl eth_mdio}]
+set_false_path -from [get_ports {eth_rx_clk eth_rxd[*] eth_rx_ctrl eth_mdio}]
+set_output_delay 0 [get_ports {eth_tx_clk eth_txd[*] eth_tx_ctrl eth_mdc}]
+set_false_path -to [get_ports {eth_tx_clk eth_txd[*] eth_tx_ctrl eth_mdc}]
+
 # DDR4
 # 1x MT40A256M16GE-075E
 #set_property -dict {LOC AM8  IOSTANDARD SSTL12_DCI     } [get_ports {ddr4_adr[0]}]
