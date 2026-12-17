@@ -35,6 +35,11 @@ module eth_mac_1g #
 (
     parameter DATA_WIDTH = 8,
     parameter ENABLE_PADDING = 1,
+    // 1 = this MAC appends the FCS (original behaviour); 0 = the frame already
+    // carries its FCS (e.g. from axis_eth_fcs_insert), so send it as is.
+    // Keep PAUSE_ENABLE and PFC_ENABLE at 0 when ENABLE_FCS = 0: the MAC control
+    // frames generated inside this module would otherwise be sent without an FCS.
+    parameter ENABLE_FCS = 1,
     parameter MIN_FRAME_LENGTH = 64,
     parameter PTP_TS_ENABLE = 0,
     parameter PTP_TS_FMT_TOD = 1,
@@ -230,6 +235,7 @@ axis_gmii_rx_inst (
 axis_gmii_tx #(
     .DATA_WIDTH(DATA_WIDTH),
     .ENABLE_PADDING(ENABLE_PADDING),
+    .ENABLE_FCS(ENABLE_FCS),
     .MIN_FRAME_LENGTH(MIN_FRAME_LENGTH),
     .PTP_TS_ENABLE(PTP_TS_ENABLE),
     .PTP_TS_WIDTH(PTP_TS_WIDTH),
