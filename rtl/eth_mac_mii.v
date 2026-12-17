@@ -41,6 +41,9 @@ module eth_mac_mii #
     // Use BUFIO2 for Spartan-6
     parameter CLOCK_INPUT_STYLE = "BUFIO2",
     parameter ENABLE_PADDING = 1,
+    // 1 = this MAC appends the FCS (original behaviour); 0 = the frame already
+    // carries its FCS (e.g. from axis_eth_fcs_insert), so send it as is
+    parameter ENABLE_FCS = 1,
     parameter MIN_FRAME_LENGTH = 64
 )
 (
@@ -133,6 +136,7 @@ mii_phy_if_inst (
 
 eth_mac_1g #(
     .ENABLE_PADDING(ENABLE_PADDING),
+    .ENABLE_FCS(ENABLE_FCS),
     .MIN_FRAME_LENGTH(MIN_FRAME_LENGTH)
 )
 eth_mac_1g_inst (

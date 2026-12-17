@@ -44,6 +44,9 @@ module eth_mac_mii_fifo #
     parameter AXIS_KEEP_ENABLE = (AXIS_DATA_WIDTH>8),
     parameter AXIS_KEEP_WIDTH = (AXIS_DATA_WIDTH/8),
     parameter ENABLE_PADDING = 1,
+    // 1 = this MAC appends the FCS (original behaviour); 0 = the frame already
+    // carries its FCS (e.g. from axis_eth_fcs_insert), so send it as is
+    parameter ENABLE_FCS = 1,
     parameter MIN_FRAME_LENGTH = 64,
     parameter TX_FIFO_DEPTH = 4096,
     parameter TX_FIFO_RAM_PIPELINE = 1,
@@ -197,6 +200,7 @@ eth_mac_mii #(
     .TARGET(TARGET),
     .CLOCK_INPUT_STYLE(CLOCK_INPUT_STYLE),
     .ENABLE_PADDING(ENABLE_PADDING),
+    .ENABLE_FCS(ENABLE_FCS),
     .MIN_FRAME_LENGTH(MIN_FRAME_LENGTH)
 )
 eth_mac_1g_mii_inst (

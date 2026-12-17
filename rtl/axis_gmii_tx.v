@@ -35,6 +35,10 @@ module axis_gmii_tx #
 (
     parameter DATA_WIDTH = 8,
     parameter ENABLE_PADDING = 1,
+    // 1 = this MAC appends the FCS (original behaviour); 0 = the frame already
+    // carries its FCS (e.g. from axis_eth_fcs_insert), so send it as is.
+    // With 0, ENABLE_PADDING has no effect (padding must happen before the FCS).
+    parameter ENABLE_FCS = 1,
     parameter MIN_FRAME_LENGTH = 64,
     parameter PTP_TS_ENABLE = 0,
     parameter PTP_TS_WIDTH = 96,
@@ -327,14 +331,17 @@ always @* begin
 
                 gmii_txd_next = s_tdata_reg;
                 gmii_tx_en_next = 1'b1;
+                if (!ENABLE_FCS) gmii_tx_er_next = frame_error_reg;
 
-                if (ENABLE_PADDING && frame_min_count_reg) begin
+                // no padding when ENABLE_FCS = 0: the frame already ends with its FCS,
+                // so bytes added here would land after it and corrupt the frame
+                if (ENABLE_PADDING && ENABLE_FCS && frame_min_count_reg) begin
                     frame_min_count_next = frame_min_count_reg - 1;
                     s_tdata_next = 8'd0;
                     state_next = STATE_PAD;
                 end else begin
                     frame_ptr_next = 0;
-                    state_next = STATE_FCS;
+                    state_next = ENABLE_FCS ? STATE_FCS : STATE_IFG;
                 end
             end
             STATE_PAD: begin
@@ -354,7 +361,7 @@ always @* begin
                     state_next = STATE_PAD;
                 end else begin
                     frame_ptr_next = 0;
-                    state_next = STATE_FCS;
+                    state_next = ENABLE_FCS ? STATE_FCS : STATE_IFG;
                 end
             end
             STATE_FCS: begin
